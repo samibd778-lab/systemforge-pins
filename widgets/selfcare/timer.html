@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gentle reset timer</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#F7F3EE;--ink:#3B2F26;--muted:#8A7A6C;--accent:#5E8C7A;--line:#E6DDD2;--soft:#EFE8DF}
+@media (prefers-color-scheme: dark){:root{--bg:#25211E;--ink:#F1E9DF;--muted:#B3A595;--accent:#9CC7B5;--line:#433B34;--soft:#2F2A26}}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:18px 22px;border-radius:14px}
+.wrap{display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:center;width:100%;max-width:720px}
+.label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.dial{position:relative;width:190px;height:190px}
+svg{width:100%;height:100%;transform:rotate(-90deg)}
+.bgc{fill:none;stroke:var(--line);stroke-width:10}
+.fg{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .9s linear}
+.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.time{font-size:40px;font-variant-numeric:tabular-nums;font-weight:300}
+.what{font-size:12px;color:var(--muted);margin-top:2px;max-width:130px;text-align:center}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:26px;margin:6px 0 4px}
+p.sub{color:var(--muted);font-size:14px;line-height:1.45;margin-bottom:14px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.presets button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:99px;padding:7px 13px;font-size:13px;cursor:pointer}
+.presets button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.go{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer}
+.reset{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer}
+.sound{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
+@media (max-width:620px){.wrap{grid-template-columns:1fr;gap:14px;justify-items:center;text-align:center}.dial{width:160px;height:160px}.time{font-size:32px}.presets,.ctrl{justify-content:center}h1{font-size:21px}p.sub{font-size:13px;margin-bottom:10px}}
+</style></head><body>
+<div class="wrap">
+  <div class="dial"><svg viewBox="0 0 120 120"><circle class="bgc" cx="60" cy="60" r="52"/><circle class="fg" id="fg" cx="60" cy="60" r="52"/></svg><div class="mid"><div class="time" id="time">5:00</div><div class="what" id="what">Stretch break</div></div></div>
+  <div>
+    <div class="label">Gentle reset timer</div>
+    <h1>Take a real break</h1>
+    <p class="sub" id="tip">Stand up, roll your shoulders, reach for the ceiling, then touch your toes. Slowly.</p>
+    <div class="presets" id="presets"></div>
+    <div class="ctrl"><button class="go" id="go">Start</button><button class="reset" id="reset">Reset</button><label class="sound"><input type="checkbox" id="snd" checked> Soft chime at the end</label></div>
+  </div>
+</div>
+<script>
+const P=[
+ {m:1,name:"Reset minute",tip:"Close your eyes. Drop your shoulders. Breathe slowly until the chime."},
+ {m:3,name:"Tea pause",tip:"Make a warm drink and sip it away from your screen."},
+ {m:5,name:"Stretch break",tip:"Stand up, roll your shoulders, reach for the ceiling, then touch your toes. Slowly."},
+ {m:10,name:"Walk around",tip:"Walk around the block or around your home. No phone in your hand."},
+ {m:20,name:"Power rest",tip:"Lie down, set your phone face down and let your body rest."}
+];
+let cur=2,total=P[cur].m*60,left=total,run=false,t=null;
+const $=id=>document.getElementById(id),C=2*Math.PI*52,fg=$("fg");
+fg.style.strokeDasharray=C;
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function draw(){$("time").textContent=fmt(left);fg.style.strokeDashoffset=C*(1-left/total)}
+function presets(){const b=$("presets");b.innerHTML="";P.forEach((p,i)=>{const x=document.createElement("button");x.textContent=p.m+" min";if(i===cur)x.className="on";x.onclick=()=>{pause();cur=i;total=p.m*60;left=total;$("what").textContent=p.name;$("tip").textContent=p.tip;presets();draw()};b.appendChild(x)})}
+function chime(){if(!$("snd").checked)return;try{const a=new (window.AudioContext||window.webkitAudioContext)();[523.25,659.25,783.99].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,a.currentTime+i*.35);g.gain.linearRampToValueAtTime(.18,a.currentTime+i*.35+.05);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+i*.35+1.8);o.connect(g);g.connect(a.destination);o.start(a.currentTime+i*.35);o.stop(a.currentTime+i*.35+2)})}catch(e){}}
+function tick(){left--;draw();if(left<=0){pause();$("what").textContent="Done. Welcome back.";$("go").textContent="Again";left=total;chime();fg.style.strokeDashoffset=C}}
+function start(){run=true;$("go").textContent="Pause";$("what").textContent=P[cur].name;t=setInterval(tick,1000)}
+function pause(){run=false;clearInterval(t);$("go").textContent="Start"}
+$("go").onclick=()=>{if(run){pause()}else{if(left===total)draw();start()}};
+$("reset").onclick=()=>{pause();left=total;$("what").textContent=P[cur].name;draw()};
+presets();draw();
+</script></body></html>

@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Breathe</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#F7F3EE;--ink:#3B2F26;--muted:#8A7A6C;--accent:#5E8C7A;--line:#E6DDD2;--soft:#EFE8DF}
+@media (prefers-color-scheme: dark){:root{--bg:#25211E;--ink:#F1E9DF;--muted:#B3A595;--accent:#9CC7B5;--line:#433B34;--soft:#2F2A26}}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:18px 22px;border-radius:14px}
+.wrap{display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:center;width:100%;max-width:720px}
+.label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.stage{position:relative;width:210px;height:210px;display:flex;align-items:center;justify-content:center}
+.ring{position:absolute;inset:0;border-radius:50%;border:1.5px dashed var(--line)}
+.ball{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff55,transparent 60%),var(--accent);opacity:.9;transform:scale(1);transition-property:transform;transition-timing-function:ease-in-out}
+.center{position:absolute;text-align:center;pointer-events:none}
+.phase{font-family:Georgia,"Times New Roman",serif;font-size:22px;color:#fff;text-shadow:0 1px 3px #0003}
+.count{font-size:13px;color:#fff;opacity:.9;font-variant-numeric:tabular-nums;margin-top:2px}
+.idle .phase,.idle .count{color:var(--ink);text-shadow:none}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:26px;margin:6px 0 4px}
+p.sub{color:var(--muted);font-size:14px;line-height:1.45;margin-bottom:14px}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.modes button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:99px;padding:7px 13px;font-size:13px;cursor:pointer}
+.modes button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.go{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer}
+.stat{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media (max-width:620px){.wrap{grid-template-columns:1fr;gap:14px;justify-items:center;text-align:center}.stage{width:170px;height:170px}.ball{width:78px;height:78px}.modes,.ctrl{justify-content:center}h1{font-size:21px}p.sub{font-size:13px;margin-bottom:10px}}
+</style></head><body>
+<div class="wrap">
+  <div class="stage idle" id="stage"><div class="ring"></div><div class="ball" id="ball"></div><div class="center"><div class="phase" id="phase">Ready</div><div class="count" id="count">tap start</div></div></div>
+  <div>
+    <div class="label">Breathing space</div>
+    <h1 id="title">Box breathing</h1>
+    <p class="sub" id="desc">In 4, hold 4, out 4, hold 4. Good before a meeting or a hard conversation.</p>
+    <div class="modes" id="modes"></div>
+    <div class="ctrl"><button class="go" id="go">Start</button><span class="stat" id="stat">0 rounds</span></div>
+  </div>
+</div>
+<script>
+const MODES={
+ box:{name:"Box breathing",short:"Box 4-4-4-4",desc:"In 4, hold 4, out 4, hold 4. Good before a meeting or a hard conversation.",steps:[["Breathe in",4,1.9],["Hold",4,1.9],["Breathe out",4,1],["Hold",4,1]]},
+ calm:{name:"Calm breath",short:"Calm 4-6",desc:"In for 4, out for 6. A longer out-breath helps your body slow down.",steps:[["Breathe in",4,1.9],["Breathe out",6,1]]},
+ sleep:{name:"Wind-down breath",short:"Wind-down 4-7-8",desc:"In 4, hold 7, out 8. Try it in bed with the lights off.",steps:[["Breathe in",4,1.9],["Hold",7,1.9],["Breathe out",8,1]]}
+};
+let mode="box",run=false,timer=null,step=0,left=0,rounds=0;
+const $=id=>document.getElementById(id);
+function drawModes(){const m=$("modes");m.innerHTML="";for(const k in MODES){const b=document.createElement("button");b.textContent=MODES[k].short;if(k===mode)b.className="on";b.onclick=()=>{stop();mode=k;$("title").textContent=MODES[k].name;$("desc").textContent=MODES[k].desc;rounds=0;$("stat").textContent="0 rounds";drawModes()};m.appendChild(b)}}
+function setStep(){const s=MODES[mode].steps[step];left=s[1];$("phase").textContent=s[0];$("count").textContent=left;const ball=$("ball");ball.style.transitionDuration=s[1]+"s";ball.style.transform="scale("+s[2]+")"}
+function tick(){left--;if(left>0){$("count").textContent=left;return}step++;if(step>=MODES[mode].steps.length){step=0;rounds++;$("stat").textContent=rounds+(rounds===1?" round":" rounds")}setStep()}
+function start(){run=true;step=0;$("stage").classList.remove("idle");$("go").textContent="Pause";setStep();timer=setInterval(tick,1000)}
+function stop(){run=false;clearInterval(timer);$("stage").classList.add("idle");$("go").textContent="Start";$("phase").textContent="Ready";$("count").textContent="tap start";const b=$("ball");b.style.transitionDuration="1s";b.style.transform="scale(1)"}
+$("go").onclick=()=>run?stop():start();
+drawModes();
+</script></body></html>
