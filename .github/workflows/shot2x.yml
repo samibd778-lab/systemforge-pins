@@ -1,0 +1,38 @@
+name: Sharp 2x Notion screenshots
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Comma-separated names (empty = all)"
+        required: false
+        default: ""
+  push:
+    paths: ["shots/2x/request.txt"]
+permissions:
+  contents: write
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install Playwright
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium > /dev/null
+      - name: Shoot
+        env:
+          NOTION_SHOT_URLS: ${{ secrets.NOTION_SHOT_URLS }}
+          ONLY: ${{ github.event.inputs.only || '' }}
+        run: |
+          if [ -z "$NOTION_SHOT_URLS" ]; then echo "Secret NOTION_SHOT_URLS is missing"; exit 1; fi
+          if [ -z "$ONLY" ] && [ -f shots/2x/request.txt ]; then export ONLY=$(tr -d ' \n' < shots/2x/request.txt); fi
+          python generator/shot2x.py
+      - name: Commit
+        run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add shots/2x
+          git commit -m "Sharp 2x Notion screenshots" || echo "nothing new"
+          for i in 1 2 3; do git pull -q --rebase && git push && break; sleep 5; done
